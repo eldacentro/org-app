@@ -54,7 +54,26 @@ const usePersonRecord = () => {
         updatedAt: new Date().toISOString(),
       };
 
-      await apiSetUserUid(person.person_uid);
+      try {
+        await apiSetUserUid(person.person_uid);
+      } catch (error) {
+        // El servidor ya no deja crear y vincular una persona nueva para quien
+        // ya está vinculado ni en una congregación que ya tiene personas (ver
+        // `useInitialSetup`). Entonces esta pantalla sobraba: se cierra sin
+        // crear nada, que es lo que habría que haber hecho desde el principio.
+        const mensaje = (error as Error)?.message;
+
+        if (
+          mensaje === 'USER_ALREADY_LINKED' ||
+          mensaje === 'CONGREGATION_NOT_NEW'
+        ) {
+          await dbAppSettingsUpdate({ 'cong_settings.cong_new': false });
+          setIsProcessing(false);
+          return;
+        }
+
+        throw error;
+      }
 
       await dbPersonsSave(person, true);
 
