@@ -25,6 +25,7 @@ import { getMessageByCode } from '@services/i18n/translation';
 import { dbPublicTalkUpdate } from '@services/dexie/public_talk';
 import { dbSongUpdate } from '@services/dexie/songs';
 import { dbAssignmentUpdate } from '@services/dexie/assignment';
+import { sourcesRepararTiposAYF } from '@services/app/sources';
 import { dbWeekTypeUpdate } from '@services/dexie/weekType';
 import { dbSpeakersCongregationsSetName } from '@services/dexie/speakers_congregations';
 import logger from '@services/logger';
@@ -175,6 +176,13 @@ const useWebWorker = () => {
               await refreshLocalesResources();
               await dbWeekTypeUpdate();
               await dbAssignmentUpdate();
+
+              // Una parte de estudiante que llegue convertida en «Análisis
+              // con el auditorio» —una importación hecha con una app vieja o
+              // con datos malos— se arregla aquí, en este dispositivo, antes de
+              // que nadie la vea así. Ver `sourcesRepararTiposAYF`.
+              await sourcesRepararTiposAYF();
+
               await dbPublicTalkUpdate();
               await dbSongUpdate();
 

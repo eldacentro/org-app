@@ -567,3 +567,10 @@ export const dbAssignmentUpdate = async () => {
   // Ahora se compara y, si hace falta escribir, se hace de una sola vez.
   await dbReplaceTableIfChanged(appDb.assignment, records, 'code');
 };
+
+/** Los tipos de parte de «Seamos mejores maestros», tal como están en la base. */
+export const dbAssignmentTypesAYF = async (): Promise<AssignmentType[]> => {
+  const records = await appDb.assignment.toArray();
+
+  return records.filter((record) => record.type === 'ayf');
+};

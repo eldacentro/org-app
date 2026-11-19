@@ -11,7 +11,12 @@ import {
 } from '@definition/sources';
 import { AssignmentCode } from '@definition/assignment';
 import { assignmentTypeAYFOnlyState } from '@states/assignment';
-import { dbSourcesSave } from '@services/dexie/sources';
+import {
+  dbSourcesGetAll,
+  dbSourcesPutLocalOnly,
+  dbSourcesSave,
+} from '@services/dexie/sources';
+import { dbAssignmentTypesAYF } from '@services/dexie/assignment';
 import { dbSchedCheck } from '@services/dexie/schedules';
 import { cookiesConsentState } from '@states/app';
 import { getTranslation } from '@services/i18n/translation';
@@ -132,6 +137,42 @@ export const tipoDeParteAYF = (
   return ETIQUETAS_RENOMBRADAS[buscada] ?? AssignmentCode.MM_Discussion;
 };
 
+/** «4. Empecemos conversaciones» → «Empecemos conversaciones». */
+const sinNumeroDeParte = (titulo: string) =>
+  (titulo ?? '').replace(/^\s*\d+\s*[.)]\s*/, '');
+
+/**
+ * El tipo de una parte de estudiante sin que un dato malo la convierta en
+ * «Análisis con el auditorio».
+ *
+ * Primero la etiqueta, como siempre. Si con ella sale análisis con el
+ * auditorio —que es también lo que sale cuando la etiqueta llega vacía o no se
+ * reconoce—, se mira el TÍTULO de la parte, que dice lo mismo con el número
+ * delante. Una parte que de verdad es un análisis con el auditorio se llama así
+ * o «¿Qué dirías?», su título no casa con ninguna otra y se queda como está.
+ *
+ * EL FALLO QUE ESTO EVITA (2026-11-18): la reunión del 23 de diciembre apareció
+ * con sus tres partes de estudiante convertidas en análisis con el auditorio:
+ * ponía «Hermano», no salía la casilla del auxiliar y las hermanas asignadas no
+ * se veían. El 9 de noviembre estaba bien, y la app de ahora importa esa semana
+ * bien por las dos vías (jw.org y .jwpub), así que la cambió una importación
+ * hecha con una app vieja —de antes del arreglo del 7 de octubre— o con datos
+ * que llegaron mal.
+ */
+export const tipoDeParteAYFSegura = (
+  etiqueta: string,
+  titulo: string,
+  lista: { label: string; value: number }[]
+): number => {
+  const porEtiqueta = tipoDeParteAYF(etiqueta, lista);
+
+  if (porEtiqueta !== AssignmentCode.MM_Discussion) return porEtiqueta;
+
+  const porTitulo = tipoDeParteAYF(sinNumeroDeParte(titulo), lista);
+
+  return porTitulo !== AssignmentCode.MM_Discussion ? porTitulo : porEtiqueta;
+};
+
 const remapAssignmentType = (week: string, type: number) => {
   if (week < '2024/01/01') {
     return type;
@@ -144,6 +185,106 @@ const remapAssignmentType = (week: string, type: number) => {
       return 124;
     default:
       return type;
+  }
+};
+
+const PARTES_AYF = [
+  'ayf_part1',
+  'ayf_part2',
+  'ayf_part3',
+  'ayf_part4',
+] as const;
+
+/**
+ * Arregla una semana que tenga una parte de estudiante convertida en «Análisis
+ * con el auditorio» cuando su título dice claramente lo que es (ver
+ * `tipoDeParteAYFSegura`). Devuelve la semana arreglada, o `null` si no había
+ * nada que arreglar.
+ *
+ * Solo toca el idioma de los materiales (`lang`), que es el de la lista de
+ * tipos, y solo cambia un análisis con el auditorio por otra cosa: nunca al
+ * revés ni entre dos partes de estudiante.
+ */
+export const repararTiposAYF = (
+  source: SourceWeekType,
+  lang: string,
+  lista: { label: string; value: number }[]
+): SourceWeekType | null => {
+  const midweek = source?.midweek_meeting;
+
+  if (!midweek) return null;
+
+  let arreglada: SourceWeekType | null = null;
+
+  for (const parte of PARTES_AYF) {
+    const ayf = midweek[parte] as ApplyMinistryType | undefined;
+
+    if (ayf?.type?.[lang] !== AssignmentCode.MM_Discussion) continue;
+
+    const titulo = ayf.title?.[lang];
+
+    if (!titulo) continue;
+
+    const tipo = remapAssignmentType(
+      source.weekOf,
+      tipoDeParteAYFSegura('', titulo, lista)
+    );
+
+    if (tipo === AssignmentCode.MM_Discussion) continue;
+
+    arreglada ??= structuredClone(source);
+
+    (arreglada.midweek_meeting[parte] as ApplyMinistryType).type[lang] = tipo;
+  }
+
+  return arreglada;
+};
+
+/**
+ * Pasa `repararTiposAYF` por todas las semanas guardadas en este dispositivo.
+ * Se llama al terminar cada sincronización.
+ *
+ * Lo que arregla se queda en este dispositivo: no se marca para subir. Así no
+ * hay forma de que dos móviles se pasen el arreglo de uno a otro sin fin, y lo
+ * que tenga mal el servidor se corrige solo con la próxima importación de
+ * cualquier móvil al día. Mientras tanto, cada móvil al día lo ve bien.
+ *
+ * Nunca lanza: un fallo aquí no puede dejar a medias el resto de lo que se
+ * rehace al sincronizar.
+ */
+export const sourcesRepararTiposAYF = async () => {
+  try {
+    const lang = store.get(JWLangState);
+
+    if (!lang) return 0;
+
+    // La lista sale de la base y no del estado de la app, que al terminar de
+    // sincronizar puede ir un instante por detrás.
+    const lista = (await dbAssignmentTypesAYF()).map((tipo) => ({
+      label: tipo.assignment_type_name?.[lang.toUpperCase()] ?? '',
+      value: tipo.code,
+    }));
+
+    const semanas = await dbSourcesGetAll();
+
+    const arregladas = semanas
+      .map((semana) => repararTiposAYF(semana, lang, lista))
+      .filter((semana): semana is SourceWeekType => semana !== null);
+
+    if (arregladas.length === 0) return 0;
+
+    await dbSourcesPutLocalOnly(arregladas);
+
+    console.warn(
+      `[materiales] ${arregladas.length} semana(s) con partes de estudiante convertidas en análisis con el auditorio: arregladas en este dispositivo.`,
+      arregladas.map((semana) => semana.weekOf)
+    );
+
+    return arregladas.length;
+  } catch (error) {
+    console.error('[materiales] no se pudieron revisar las partes:', error);
+
+    return 0;
   }
 };
 
@@ -217,8 +358,11 @@ const sourcesFormatAndSaveData = async (
         const cnAYF = src.mwb_ayf_count;
         obj.midweek_meeting.ayf_count = { [source_lang]: src.mwb_ayf_count };
 
-        assType =
-          tipoDeParteAYF(src.mwb_ayf_part1_type, assTypeList);
+        assType = tipoDeParteAYFSegura(
+          src.mwb_ayf_part1_type,
+          src.mwb_ayf_part1_title,
+          assTypeList
+        );
 
         assType = remapAssignmentType(obj.weekOf, assType);
 
@@ -230,8 +374,11 @@ const sourcesFormatAndSaveData = async (
         };
 
         if (cnAYF > 1) {
-          assType =
-            tipoDeParteAYF(src.mwb_ayf_part2_type, assTypeList);
+          assType = tipoDeParteAYFSegura(
+            src.mwb_ayf_part2_type,
+            src.mwb_ayf_part2_title,
+            assTypeList
+          );
 
           assType = remapAssignmentType(obj.weekOf, assType);
 
@@ -244,8 +391,11 @@ const sourcesFormatAndSaveData = async (
         }
 
         if (cnAYF > 2) {
-          assType =
-            tipoDeParteAYF(src.mwb_ayf_part3_type, assTypeList);
+          assType = tipoDeParteAYFSegura(
+            src.mwb_ayf_part3_type,
+            src.mwb_ayf_part3_title,
+            assTypeList
+          );
 
           assType = remapAssignmentType(obj.weekOf, assType);
 
@@ -258,8 +408,11 @@ const sourcesFormatAndSaveData = async (
         }
 
         if (cnAYF > 3) {
-          assType =
-            tipoDeParteAYF(src.mwb_ayf_part4_type, assTypeList);
+          assType = tipoDeParteAYFSegura(
+            src.mwb_ayf_part4_type,
+            src.mwb_ayf_part4_title,
+            assTypeList
+          );
 
           assType = remapAssignmentType(obj.weekOf, assType);
 

@@ -88,6 +88,18 @@ export const dbSourcesBulkPut = async (sources: SourceWeekType[]) => {
   await dbUpdateSourcesMetadata();
 };
 
+export const dbSourcesGetAll = async () => appDb.sources.toArray();
+
+/**
+ * Guarda semanas SIN marcarlas para subir. Solo para arreglos que cada
+ * dispositivo hace por su cuenta sobre lo que le llega (ver
+ * `sourcesRepararTiposAYF`): subirlos haría que los móviles se los pasaran de
+ * uno a otro.
+ */
+export const dbSourcesPutLocalOnly = async (sources: SourceWeekType[]) => {
+  await appDb.sources.bulkPut(sources);
+};
+
 export const dbSourcesUpdateEventsName = async () => {
   const sources = await appDb.sources.toArray();
 
