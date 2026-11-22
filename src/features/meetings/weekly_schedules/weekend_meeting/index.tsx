@@ -20,6 +20,7 @@ import Typography from '@components/typography';
 import ServiceTalk from './service_talk';
 import PublicTalk from './public_talk';
 import WatchtowerStudy from './watchtower_study';
+import ReunionEspecialPrograma from './reunion_especial';
 
 const WeekendMeeting = (props: WeekendMeetingProps) => {
   const { t } = useAppTranslation();
@@ -34,7 +35,10 @@ const WeekendMeeting = (props: WeekendMeetingProps) => {
     partTimings,
     weekType,
     showChairman,
+    tituloEspecial,
   } = useWeekendMeeting(props);
+
+  const reunionEspecial = weekType === Week.SPECIAL_MEETING;
 
   // Una semana normal no lleva etiqueta de tipo de semana: sin esto quedaría
   // una fila vacía metiendo aire donde no hay nada que decir.
@@ -98,6 +102,17 @@ const WeekendMeeting = (props: WeekendMeetingProps) => {
             />
           )}
 
+          {reunionEspecial && (
+            <Badge
+              text={t('tr_specialMeetingWeek', 'Reunión especial')}
+              color="accent"
+              size="medium"
+              multiLine
+              filled={false}
+              sx={{ width: 'fit-content' }}
+            />
+          )}
+
           {weekType === Week.NO_MEETING && (
             <Badge
               text={t('tr_noMeetingWeek')}
@@ -133,7 +148,14 @@ const WeekendMeeting = (props: WeekendMeetingProps) => {
                     sx={{ maxWidth: laptopUp ? '360px' : '100%' }}
                   >
                     <PersonComponent
-                      label={`${t('tr_chairman')}:`}
+                      label={`${
+                        reunionEspecial && openingPrayerAuto
+                          ? t(
+                              'tr_specialMeetingChairmanPrayer',
+                              'Presidencia y oración'
+                            )
+                          : t('tr_chairman')
+                      }:`}
                       week={week}
                       assignment="WM_Chairman"
                       dataView={props.dataView}
@@ -150,12 +172,14 @@ const WeekendMeeting = (props: WeekendMeetingProps) => {
                       <PartTiming time={partTimings.pgm_start} />
                     )}
 
-                    <SongSource
-                      meeting="weekend"
-                      week={week}
-                      type="opening"
-                      dataView={props.dataView}
-                    />
+                    {!reunionEspecial && (
+                      <SongSource
+                        meeting="weekend"
+                        week={week}
+                        type="opening"
+                        dataView={props.dataView}
+                      />
+                    )}
                   </PrimaryFieldContainer>
                   <SecondaryFieldContainer
                     sx={{ maxWidth: laptopUp ? '360px' : '100%' }}
@@ -173,12 +197,21 @@ const WeekendMeeting = (props: WeekendMeetingProps) => {
                 </DoubleFieldContainer>
               </PlainCard>
 
-              <PublicTalk
-                week={week}
-                week_type={weekType}
-                timings={partTimings}
-                dataView={props.dataView}
-              />
+              {reunionEspecial ? (
+                <ReunionEspecialPrograma
+                  week={week}
+                  dataView={props.dataView}
+                  titulo={tituloEspecial}
+                  timings={partTimings}
+                />
+              ) : (
+                <PublicTalk
+                  week={week}
+                  week_type={weekType}
+                  timings={partTimings}
+                  dataView={props.dataView}
+                />
+              )}
             </>
           )}
 

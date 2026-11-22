@@ -53,6 +53,10 @@ import useFirstSyncPending from '@hooks/useFirstSyncPending';
 import PageTitle from '@components/page_title';
 import { getWeekDate, formatDate, getDatesBetweenDates } from '@utils/date';
 import { schedulesGetMeetingDate } from '@services/app/schedules';
+import {
+  horaFinDeSemana,
+  tituloReunionEspecial,
+} from '@services/app/reunion_especial';
 import { schedulesState, assignmentsHistoryState } from '@states/schedules';
 import { deptScheduleState } from '@states/departments_schedule';
 import { resolveAssignmentDate } from '@utils/assignments';
@@ -371,8 +375,20 @@ const Dashboard = () => {
     if (weekendWeekType === Week.CO_VISIT) {
       return t('tr_coVisit', 'Visita del superintendente de circuito');
     }
+    if (weekendWeekType === Week.SPECIAL_MEETING) {
+      const nombre = t('tr_specialMeetingWeek', 'Reunión especial');
+      const titulo = tituloReunionEspecial(currentWeekSchedule, dataView);
+      return titulo ? `${nombre}: «${titulo}»` : nombre;
+    }
     return '';
-  }, [weekendWeekType, t]);
+  }, [weekendWeekType, t, currentWeekSchedule, dataView]);
+
+  // La reunión especial puede empezar a otra hora esa semana. Ver
+  // `horaFinDeSemana`.
+  const weekendMeetingTimeSemana = useMemo(
+    () => horaFinDeSemana(currentWeekSchedule, dataView, weekendMeetingTime),
+    [currentWeekSchedule, dataView, weekendMeetingTime]
+  );
 
   // Qué tiene la persona en la reunión de esta semana (si tiene algo) — solo
   // partes de la reunión y roles de departamento, que son lo que de verdad
@@ -783,8 +799,12 @@ const Dashboard = () => {
           .filter(Boolean)
           .join(' · '),
         hasAssignment: weekendAssignmentTitles.length > 0,
-        time: weekendMeetingTime,
-        isPast: isDateTimePast(weekendMeetingDate, weekendMeetingTime, now),
+        time: weekendMeetingTimeSemana,
+        isPast: isDateTimePast(
+          weekendMeetingDate,
+          weekendMeetingTimeSemana,
+          now
+        ),
         onClick: handleWeekendClick,
       });
     }
@@ -825,7 +845,7 @@ const Dashboard = () => {
     weekendMonthStr,
     weekendDescription,
     weekendAssignmentTitles,
-    weekendMeetingTime,
+    weekendMeetingTimeSemana,
     thisWeekEvents,
     handleMidweekClick,
     handleWeekendClick,
@@ -862,7 +882,9 @@ const Dashboard = () => {
       }
 
       if (showWeekendRow) {
-        const [wkndHrs, wkndMins] = weekendMeetingTime.split(':').map(Number);
+        const [wkndHrs, wkndMins] = weekendMeetingTimeSemana
+          .split(':')
+          .map(Number);
         const wkndTarget = new Date(weekendMeetingDate);
         wkndTarget.setHours(wkndHrs, wkndMins, 0, 0);
         if (wkndTarget.getTime() > now.getTime()) {
@@ -960,6 +982,7 @@ const Dashboard = () => {
     midweekMeetingTime,
     weekendMeetingWeekday,
     weekendMeetingTime,
+    weekendMeetingTimeSemana,
     midweekMeetingDate,
     weekendMeetingDate,
     showMidweekRow,

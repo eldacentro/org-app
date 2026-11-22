@@ -50,6 +50,7 @@ import {
   sourcesCheckLCElderAssignment,
 } from './sources';
 import { sourcesState } from '@states/sources';
+import { tipoFinDeSemana } from './reunion_especial';
 import { personsState } from '@states/persons';
 
 const handleGetWeekType = (schedule: SchedWeekType) => {
@@ -851,6 +852,9 @@ const handleWMAssignSpeaker = (
   if (!isPublicTalkCoordinator) return;
 
   for (const schedule of weeksAutofill) {
+    // Ver la reunión especial en «Assign other parts», más abajo.
+    if (tipoFinDeSemana(schedule, dataView) === Week.SPECIAL_MEETING) continue;
+
     const weekType = handleGetWeekType(schedule);
 
     const noMeeting = WEEK_TYPE_NO_MEETING.includes(weekType);
@@ -977,17 +981,20 @@ const handleWMAssignChairman = (
 
 const handleWMAssignPrayer = (
   schedule: SchedWeekType,
-  historyAutofill: AssignmentHistoryType[]
+  historyAutofill: AssignmentHistoryType[],
+  assignment: 'WM_OpeningPrayer' | 'WM_ClosingPrayer' = 'WM_OpeningPrayer'
 ) => {
   const dataView = store.get(userDataViewState);
 
   let main = '';
   let selected: PersonType;
 
-  main =
-    schedule.weekend_meeting.opening_prayer.find(
-      (record) => record.type === dataView
-    )?.value ?? '';
+  const lista =
+    assignment === 'WM_ClosingPrayer'
+      ? schedule.weekend_meeting.closing_prayer
+      : schedule.weekend_meeting.opening_prayer;
+
+  main = lista.find((record) => record.type === dataView)?.value ?? '';
 
   if (main.length === 0) {
     selected = schedulesSelectRandomPerson({
@@ -998,7 +1005,7 @@ const handleWMAssignPrayer = (
 
     if (selected) {
       schedulesAutofillSaveAssignment({
-        assignment: 'WM_OpeningPrayer',
+        assignment,
         history: historyAutofill,
         schedule,
         value: selected,
@@ -1064,6 +1071,22 @@ const handleAutofillWeekend = async (
   // Assign other parts
   if (isWeekendEditor) {
     for (const schedule of weeksAutofill) {
+      // REUNIÓN ESPECIAL: presidente y las dos oraciones, y nada más. Se mira
+      // el tipo del FIN DE SEMANA: `handleGetWeekType` lee el de entre semana,
+      // que en una reunión especial suele ser normal, y entonces se colaban un
+      // lector de La Atalaya y un orador que esa semana no existen.
+      if (tipoFinDeSemana(schedule, dataView) === Week.SPECIAL_MEETING) {
+        handleWMAssignChairman(schedule, historyAutofill);
+
+        if (!wmOpenPrayerAuto) {
+          handleWMAssignPrayer(schedule, historyAutofill);
+        }
+
+        handleWMAssignPrayer(schedule, historyAutofill, 'WM_ClosingPrayer');
+
+        continue;
+      }
+
       const weekType = handleGetWeekType(schedule);
 
       const noMeeting = WEEK_TYPE_NO_MEETING.includes(weekType);

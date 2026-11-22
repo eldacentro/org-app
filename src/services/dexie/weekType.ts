@@ -23,6 +23,7 @@ export const dbWeekTypeUpdate = async () => {
     publicTalkObj: 'tr_publicTalkOnly',
     wtStudyObj: 'tr_watchtowerStudyOnly',
     specialTalkOnlyObj: 'tr_specialTalkOnly',
+    specialMeetingObj: 'tr_specialMeetingWeek',
   };
 
   const resultObjects: Record<string, Record<string, string>> = {};
@@ -158,6 +159,14 @@ export const dbWeekTypeUpdate = async () => {
       week_type_name: { ...resultObjects.wtStudyObj },
     },
 
+    {
+      // Solo fin de semana. Ver `Week.SPECIAL_MEETING`.
+      id: Week.SPECIAL_MEETING,
+      sort_index: 15,
+      language_group: false,
+      meeting: ['weekend'],
+      week_type_name: { ...resultObjects.specialMeetingObj },
+    },
     {
       id: Week.NO_MEETING,
       sort_index: 20,

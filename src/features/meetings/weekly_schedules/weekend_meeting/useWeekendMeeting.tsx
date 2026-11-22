@@ -22,6 +22,12 @@ import {
 import { monthShortNamesState } from '@states/app';
 import { sourcesState } from '@states/sources';
 import { WeekendMeetingProps } from './index.types';
+import {
+  horaFinDeSemana,
+  parteFinDeSemanaCuenta,
+  REUNION_ESPECIAL_MINUTOS_APERTURA,
+  tituloReunionEspecial,
+} from '@services/app/reunion_especial';
 
 // Duraciones estándar del programa de fin de semana (en minutos), según el
 // formato S-89/S-140: introducción antes del discurso, discurso público,
@@ -70,7 +76,7 @@ const useWeekendMeeting = ({
     )?.opening_prayer_auto_assigned.value;
   }, [settings, dataView]);
 
-  const pgmStart = useMemo(() => {
+  const horaDeSiempre = useMemo(() => {
     return (
       settings.cong_settings.weekend_meeting.find(
         (record) => record.type === dataView
@@ -81,6 +87,19 @@ const useWeekendMeeting = ({
   const schedule = useMemo(() => {
     return schedules.find((record) => record.weekOf === week);
   }, [schedules, week]);
+
+  // La de Ajustes, salvo una reunión especial que tenga la suya. Ver
+  // `horaFinDeSemana`.
+  const pgmStart = useMemo(
+    () => horaFinDeSemana(schedule, dataView, horaDeSiempre),
+    [schedule, dataView, horaDeSiempre]
+  );
+
+  /** Cómo se anuncia la reunión especial ('' en cualquier otra semana). */
+  const tituloEspecial = useMemo(
+    () => tituloReunionEspecial(schedule, dataView),
+    [schedule, dataView]
+  );
 
   const source = useMemo(() => {
     return sources.find((record) => record.weekOf === week);
@@ -176,7 +195,11 @@ const useWeekendMeeting = ({
 
     let cn = 0;
 
-    for (const [, path] of weekendAssignments) {
+    for (const [key, path] of weekendAssignments) {
+      // Lo que quedó guardado de antes en una reunión especial no es una
+      // asignación de verdad. Ver `parteFinDeSemanaCuenta`.
+      if (!parteFinDeSemanaCuenta(weekType, key)) continue;
+
       const assigned = schedulesGetData(
         schedule,
         path,
@@ -189,7 +212,7 @@ const useWeekendMeeting = ({
     }
 
     return cn > 0 ? cn : undefined;
-  }, [schedule, dataView, userUID, noSchedule]);
+  }, [schedule, dataView, userUID, noSchedule, weekType]);
 
   const noMeetingInfo = useMemo(() => {
     const noMeeting = schedulesWeekNoMeeting(weekType);
@@ -246,6 +269,14 @@ const useWeekendMeeting = ({
       timings.pgm_end = timeAddMinutes(timings.w_study, WM_WTSTUDY_MIN);
     }
 
+    // Presidente y oración, y enseguida el programa retransmitido.
+    if (weekType === Week.SPECIAL_MEETING) {
+      timings.special_meeting = timeAddMinutes(
+        timings.pgm_start,
+        REUNION_ESPECIAL_MINUTOS_APERTURA
+      );
+    }
+
     return timings;
   }, [hideTiming, pgmStart, weekType, use24]);
 
@@ -259,6 +290,7 @@ const useWeekendMeeting = ({
     openingPrayerAuto,
     weekDateLocale,
     showChairman,
+    tituloEspecial,
   };
 };
 

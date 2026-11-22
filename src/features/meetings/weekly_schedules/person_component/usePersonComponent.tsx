@@ -33,6 +33,7 @@ import {
   visitingSpeakersState,
 } from '@states/visiting_speakers';
 import { speakersCongregationsActiveState } from '@states/speakers_congregations';
+import { esReunionEspecial } from '@services/app/reunion_especial';
 
 const usePersonComponent = ({
   week,
@@ -328,7 +329,13 @@ const usePersonComponent = ({
         }
       }
 
-      if (assignment === 'WM_ClosingPrayer') {
+      // En una reunión especial no hay orador ni superintendente: la oración
+      // final es la que está puesta y nada más, aunque quedara un orador
+      // guardado de antes. Ver `Week.SPECIAL_MEETING`.
+      if (
+        assignment === 'WM_ClosingPrayer' &&
+        !esReunionEspecial(schedule, dataView)
+      ) {
         const speakerPath = ASSIGNMENT_PATH['WM_Speaker_Part1'];
         const speakerAssigned = schedulesGetData(
           schedule,

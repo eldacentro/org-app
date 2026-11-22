@@ -15,6 +15,16 @@ export enum Week {
   PUBLIC_TALK = 12,
   WATCHTOWER_STUDY = 13,
   SPECIAL_TALK_ONLY = 14,
+  /**
+   * Reunión especial del fin de semana: un programa que se ve retransmitido
+   * en el Salón (por ejemplo, la visita de un representante de la central
+   * mundial). Ese fin de semana no hay discurso público ni Estudio de La
+   * Atalaya —van dentro del programa—, pero sí presidente y las dos
+   * oraciones, que las hacen hermanos de la congregación en las pausas del
+   * principio y del final. Lleva un título y puede empezar a otra hora. Ver
+   * `services/app/reunion_especial.ts`.
+   */
+  SPECIAL_MEETING = 15,
   NO_MEETING = 20,
 }
 

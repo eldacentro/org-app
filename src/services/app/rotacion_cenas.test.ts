@@ -3,7 +3,11 @@ import { FieldServiceGroupType } from '@definition/field_service_groups';
 import { SchedWeekType } from '@definition/schedules';
 import { Week } from '@definition/week_type';
 import { SpeakerDinnerRotationType } from '@definition/speaker_invitation';
-import { calcularTurnosCena, grupoPorSemana } from './rotacion_cenas';
+import {
+  calcularTurnosCena,
+  esSemanaDeVisita,
+  grupoPorSemana,
+} from './rotacion_cenas';
 
 const grupo = (id: string, sort_index: number) =>
   ({
@@ -90,10 +94,10 @@ describe('la rotación de cenas del orador', () => {
   });
 
   it('un cambio a mano manda, y es ese el turno que se gasta', () => {
-    const t = turnos(
-      [inv('2026/11/01', true), inv('2026/11/08', true)],
-      { ...ROTACION, overrides: { '2026/11/01': 'g3' } }
-    );
+    const t = turnos([inv('2026/11/01', true), inv('2026/11/08', true)], {
+      ...ROTACION,
+      overrides: { '2026/11/01': 'g3' },
+    });
 
     expect(t.get('2026/11/01')).toBe('g3');
     // Después del 3 viene el 1, no el 2: la rotación sigue desde donde se dejó
@@ -109,7 +113,9 @@ describe('la rotación de cenas del orador', () => {
   });
 
   it('sin rotación puesta, sin grupos o sin invitaciones, no inventa nada', () => {
-    expect(grupoPorSemana({ invitaciones: [], rotacion: null, grupos: GRUPOS }).size).toBe(0);
+    expect(
+      grupoPorSemana({ invitaciones: [], rotacion: null, grupos: GRUPOS }).size
+    ).toBe(0);
     expect(turnos([]).size).toBe(0);
     expect(
       grupoPorSemana({
@@ -127,7 +133,9 @@ describe('la rotación de cenas del orador', () => {
     const programas = [
       {
         weekOf: '2026/11/08',
-        weekend_meeting: { week_type: [{ type: 'main', value: Week.CO_VISIT }] },
+        weekend_meeting: {
+          week_type: [{ type: 'main', value: Week.CO_VISIT }],
+        },
       },
     ] as unknown as SchedWeekType[];
 
@@ -180,7 +188,10 @@ describe('la cena que se le enseña al superintendente', () => {
   ) => calcularTurnosCena({ invitaciones, rotacion, grupos, hoy });
 
   it('no está decidida mientras una semana anterior siga sin contestar', () => {
-    const t = calcular([inv('2026/11/01'), inv('2026/11/08', true)], '2026/10/26');
+    const t = calcular(
+      [inv('2026/11/01'), inv('2026/11/08', true)],
+      '2026/10/26'
+    );
 
     expect(t.find((x) => x.weekOf === '2026/11/08')).toMatchObject({
       grupo: 'g1',
@@ -202,7 +213,10 @@ describe('la cena que se le enseña al superintendente', () => {
   });
 
   it('una semana ya pasada sin contestar no bloquea las siguientes', () => {
-    const t = calcular([inv('2026/11/01'), inv('2026/11/08', true)], '2026/11/09');
+    const t = calcular(
+      [inv('2026/11/01'), inv('2026/11/08', true)],
+      '2026/11/09'
+    );
 
     expect(t.find((x) => x.weekOf === '2026/11/08')).toMatchObject({
       grupo: 'g1',
@@ -215,7 +229,10 @@ describe('la cena que se le enseña al superintendente', () => {
       ...inv('2026/11/01', true),
       expiresAt: new Date('2027-02-01'),
     };
-    const nueva = { ...inv('2026/11/01', false), expiresAt: new Date('2027-03-01') };
+    const nueva = {
+      ...inv('2026/11/01', false),
+      expiresAt: new Date('2027-03-01'),
+    };
 
     const t = calcular([vieja, nueva, inv('2026/11/08', true)]);
 
@@ -245,5 +262,29 @@ describe('la cena que se le enseña al superintendente', () => {
 
     expect(antes[1].grupo).toBe('g1');
     expect(despues[1].grupo).toBe('g2');
+  });
+});
+
+describe('semanas sin orador visitante', () => {
+  const semana = (weekOf: string, tipo: Week) =>
+    ({
+      weekOf,
+      weekend_meeting: {
+        week_type: [{ type: 'main', value: tipo, updatedAt: '' }],
+      },
+    }) as unknown as SchedWeekType;
+
+  const programa = [
+    semana('2026/11/16', Week.NORMAL),
+    semana('2026/11/23', Week.SPECIAL_MEETING),
+    semana('2026/11/30', Week.CO_VISIT),
+  ];
+
+  // La reunión especial no tiene discurso: un orador apuntado de antes no se
+  // lleva el turno de cena de ningún grupo.
+  it('la reunión especial y la visita del superintendente no tienen cena', () => {
+    expect(esSemanaDeVisita('2026/11/23', programa)).toBe(true);
+    expect(esSemanaDeVisita('2026/11/30', programa)).toBe(true);
+    expect(esSemanaDeVisita('2026/11/16', programa)).toBe(false);
   });
 });

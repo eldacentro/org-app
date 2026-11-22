@@ -147,7 +147,9 @@ export const grupoPorSemana = (datos: DatosRotacion): Map<string, string> =>
  * la vieja seguía ahí. Las dos contaban: la semana gastaba dos turnos y al
  * superintendente le salía la cena dos veces.
  */
-export const unaPorSemana = <T extends InvitacionParaTurno>(invitaciones: T[]): T[] => {
+export const unaPorSemana = <T extends InvitacionParaTurno>(
+  invitaciones: T[]
+): T[] => {
   const porSemana = new Map<string, T>();
 
   for (const inv of invitaciones) {
@@ -185,11 +187,13 @@ const aSemana = (iso: string) => {
 };
 
 /**
- * ¿Es la semana de la visita del superintendente de circuito?
+ * ¿Es una semana SIN orador visitante: la visita del superintendente de
+ * circuito o una reunión especial?
  *
- * Ese fin de semana el discurso lo da él: no hay orador visitante al que
- * invitar ni cena que repartir. Se mira el programa de la semana, que es donde
- * vive el tipo de semana.
+ * En la visita el discurso lo da él, y en la reunión especial no hay discurso
+ * (va dentro del programa retransmitido): no hay orador al que invitar ni cena
+ * que repartir, aunque quedara uno apuntado de antes. Se mira el programa de la
+ * semana, que es donde vive el tipo de semana.
  */
 export const esSemanaDeVisita = (
   weekOf: string,
@@ -203,7 +207,8 @@ export const esSemanaDeVisita = (
 
   return (
     semana.weekend_meeting?.week_type?.some(
-      (record) => record.value === Week.CO_VISIT
+      (record) =>
+        record.value === Week.CO_VISIT || record.value === Week.SPECIAL_MEETING
     ) ?? false
   );
 };

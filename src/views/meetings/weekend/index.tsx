@@ -117,6 +117,21 @@ const Domingo = ({
           <Text style={text.heading}>
             {data.event_name || data.week_type_name || 'Sin reunión'}
           </Text>
+        ) : data.special_meeting ? (
+          // Reunión especial: sin discurso ni La Atalaya, que van en el
+          // programa retransmitido. Ver `Week.SPECIAL_MEETING`.
+          <>
+            <Text style={text.heading}>
+              {data.special_meeting_title
+                ? `Reunión especial: «${data.special_meeting_title}»`
+                : 'Reunión especial'}
+            </Text>
+            {data.start_time ? (
+              <Text style={{ ...text.meta, marginTop: 2 }}>
+                {`Empieza a las ${data.start_time}`}
+              </Text>
+            ) : null}
+          </>
         ) : (
           <>
             <Text style={text.heading}>
@@ -154,10 +169,29 @@ const Domingo = ({
             columnGap: space.md,
           }}
         >
-          <Papel label="Presidente" name={data.chairman_name} />
-          <Papel label="Oración final" name={data.concluding_prayer_name} />
-          <Papel label="La Atalaya" name={data.wtstudy_conductor_name} />
-          <Papel label="Lector" name={data.wtstudy_reader_name} />
+          {data.special_meeting ? (
+            <>
+              <Papel
+                label={
+                  data.opening_prayer_auto
+                    ? 'Presidencia y oración'
+                    : 'Presidente'
+                }
+                name={data.chairman_name}
+              />
+              {data.opening_prayer_auto ? null : (
+                <Papel label="Oración" name={data.opening_prayer_name} />
+              )}
+              <Papel label="Oración final" name={data.concluding_prayer_name} />
+            </>
+          ) : (
+            <>
+              <Papel label="Presidente" name={data.chairman_name} />
+              <Papel label="Oración final" name={data.concluding_prayer_name} />
+              <Papel label="La Atalaya" name={data.wtstudy_conductor_name} />
+              <Papel label="Lector" name={data.wtstudy_reader_name} />
+            </>
+          )}
         </View>
       )}
     </View>

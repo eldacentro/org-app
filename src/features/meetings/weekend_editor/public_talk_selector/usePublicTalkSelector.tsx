@@ -23,6 +23,7 @@ import {
   publicTalkUpcomingNotice,
 } from '@services/app/public_talk_history';
 import { schedulesGetMeetingDate } from '@services/app/schedules';
+import { esReunionEspecial } from '@services/app/reunion_especial';
 
 const usePublicTalkSelector = (week: string, schedule_id?: string) => {
   const setLocalSongSelectorOpen = useSetAtom(weekendSongSelectorOpenState);
@@ -146,8 +147,19 @@ const usePublicTalkSelector = (week: string, schedule_id?: string) => {
   const repeatNotices = useMemo(() => {
     if (schedule_id || !selectedTalk?.talk_number) return [];
 
+    // Un discurso apuntado en una semana que luego fue reunión especial no se
+    // dio: no cuenta para el aviso de «ya se dio» ni para el de «ya está
+    // puesto». Ver `Week.SPECIAL_MEETING`.
+    const fuentes = sources.filter(
+      (fuente) =>
+        !esReunionEspecial(
+          schedules.find((record) => record.weekOf === fuente.weekOf),
+          dataView
+        )
+    );
+
     const comun = {
-      sources,
+      sources: fuentes,
       talkNumber: selectedTalk.talk_number,
       dataView,
       week,
@@ -187,11 +199,21 @@ const usePublicTalkSelector = (week: string, schedule_id?: string) => {
             ? 'dentro de 1 mes'
             : `dentro de ${futuro.meses} meses`;
 
-      avisos.push(`Ya está puesto para el ${fechaDe(futuro.weekOf)} (${cuando})`);
+      avisos.push(
+        `Ya está puesto para el ${fechaDe(futuro.weekOf)} (${cuando})`
+      );
     }
 
     return avisos;
-  }, [schedule_id, selectedTalk, sources, dataView, week, mesesAviso]);
+  }, [
+    schedule_id,
+    selectedTalk,
+    sources,
+    schedules,
+    dataView,
+    week,
+    mesesAviso,
+  ]);
 
   const handleOpenCatalog = () => setOpenCatalog(true);
 

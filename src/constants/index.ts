@@ -249,6 +249,7 @@ export const WEEK_TYPE_WITH_MEETING = [
   Week.PUBLIC_TALK,
   Week.WATCHTOWER_STUDY,
   Week.SPECIAL_TALK_ONLY,
+  Week.SPECIAL_MEETING,
 ];
 
 // La lista vive en @definition/week_type, junto al enum. Aquí solo se reexporta

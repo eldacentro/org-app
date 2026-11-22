@@ -54,6 +54,7 @@ import {
   meetingMonthResolver,
 } from '@services/app/meeting_month';
 import { schedulesGetMeetingDate } from '@services/app/schedules';
+import { esReunionEspecial } from '@services/app/reunion_especial';
 
 const useSchedulePublish = ({ type, onClose }: SchedulePublishProps) => {
   const { t } = useAppTranslation();
@@ -498,6 +499,10 @@ const useSchedulePublish = ({ type, onClose }: SchedulePublishProps) => {
 
     const outgoingTalks = schedules.filter((record) => {
       if (!record.weekend_meeting) return false;
+
+      // En una reunión especial no hay discurso: un orador apuntado de antes
+      // no se le manda a su congregación como si viniera a darlo.
+      if (esReunionEspecial(record, dataView)) return false;
 
       return (
         record.weekend_meeting.public_talk_type.find(

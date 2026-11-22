@@ -50,6 +50,7 @@ import { displaySnackNotification } from '@services/states/app';
 import { getMessageByCode } from '@services/i18n/translation';
 import { formatDate } from '@utils/date';
 import { languageGroupsState } from '@states/field_service_groups';
+import { esReunionEspecial } from '@services/app/reunion_especial';
 
 const useBrotherSelector = (props: PersonSelectorType) => {
   const { type, week, assignment } = props;
@@ -124,6 +125,13 @@ const useBrotherSelector = (props: PersonSelectorType) => {
   const schedule = useMemo(() => {
     return schedules.find((record) => record.weekOf === week);
   }, [schedules, week]);
+
+  // En una reunión especial no hay orador: la oración final no sale de él
+  // aunque quedara uno guardado de antes. Ver `Week.SPECIAL_MEETING`.
+  const reunionEspecial = useMemo(
+    () => esReunionEspecial(schedule, dataView),
+    [schedule, dataView]
+  );
 
   const talkType = useMemo(() => {
     const type = schedule?.weekend_meeting.public_talk_type.find(
@@ -388,7 +396,7 @@ const useBrotherSelector = (props: PersonSelectorType) => {
       );
     }
 
-    if (!person && assignment === 'WM_ClosingPrayer') {
+    if (!person && assignment === 'WM_ClosingPrayer' && !reunionEspecial) {
       const path = ASSIGNMENT_PATH['WM_Speaker_Part1'];
 
       if (!path) return null;
@@ -432,6 +440,7 @@ const useBrotherSelector = (props: PersonSelectorType) => {
     closingPrayerLinked,
     props.personValue,
     props.dept,
+    reunionEspecial,
   ]);
 
   // Una vez que `derivedValue` (lo que de verdad quedó guardado) alcanza a
@@ -500,7 +509,9 @@ const useBrotherSelector = (props: PersonSelectorType) => {
         : [fecha('midweek'), fecha('weekend')];
     }
 
-    return [fecha(location.pathname.includes('midweek') ? 'midweek' : 'weekend')];
+    return [
+      fecha(location.pathname.includes('midweek') ? 'midweek' : 'weekend'),
+    ];
   }, [location.pathname, week, props.dept, props.deptMeeting]);
 
   const helperText = useMemo(() => {
@@ -590,6 +601,8 @@ const useBrotherSelector = (props: PersonSelectorType) => {
 
     if (assignment !== 'WM_ClosingPrayer') return '';
 
+    if (reunionEspecial) return '';
+
     if (
       talkType !== 'visitingSpeaker' &&
       talkType !== 'group' &&
@@ -644,6 +657,7 @@ const useBrotherSelector = (props: PersonSelectorType) => {
     displayNameEnabled,
     fullnameOption,
     persons,
+    reunionEspecial,
   ]);
 
   const handleSaveAssignment = async (newValue: PersonOptionsType) => {
@@ -688,13 +702,14 @@ const useBrotherSelector = (props: PersonSelectorType) => {
 
     if (
       assignment === 'WM_ClosingPrayer' &&
+      !reunionEspecial &&
       (talkType === 'visitingSpeaker' ||
         talkType === 'host' ||
         talkType === 'group')
     ) {
       setIsFreeSolo(!value);
     }
-  }, [assignment, talkType, value]);
+  }, [assignment, talkType, value, reunionEspecial]);
 
   useEffect(() => {
     setInputValue(defaultInputValue);

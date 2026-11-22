@@ -83,6 +83,12 @@ import { assignmentState } from '@states/assignment';
 import { setAssignmentsHistory } from '@services/states/schedules';
 import { PersonType } from '@definition/person';
 import { Week, weekTypeHasNoMeeting } from '@definition/week_type';
+import {
+  horaFinDeSemana,
+  parteFinDeSemanaCuenta,
+  tipoFinDeSemana,
+  tituloReunionEspecial,
+} from './reunion_especial';
 import { dbSchedUpdate } from '@services/dexie/schedules';
 import {
   addDays,
@@ -628,6 +634,28 @@ export const schedulesWeekendInfo = (week: string) => {
   }
 
   let assignment: AssignmentCongregation;
+
+  // Reunión especial: presidente y las dos oraciones, nada más. Ver
+  // `Week.SPECIAL_MEETING`.
+  if (weekType === Week.SPECIAL_MEETING) {
+    const partes = [
+      schedule.weekend_meeting.chairman,
+      ...(openingPrayerAutoAssign
+        ? []
+        : [schedule.weekend_meeting.opening_prayer]),
+      schedule.weekend_meeting.closing_prayer,
+    ];
+
+    for (const parte of partes) {
+      total = total + 1;
+
+      const asignado = parte?.find((record) => record.type === dataView);
+
+      if (asignado?.value.length > 0) assigned = assigned + 1;
+    }
+
+    return { total, assigned };
+  }
 
   const isMainCOVisit =
     schedule.midweek_meeting.week_type.find((record) => record.type === 'main')
@@ -1194,6 +1222,15 @@ export const schedulesBuildHistoryList = () => {
 
         if (assigned.value === '') continue;
 
+        // En una reunión especial puede quedar guardado de antes un orador o
+        // un lector: no es una asignación de verdad. Ver
+        // `parteFinDeSemanaCuenta`.
+        if (
+          !parteFinDeSemanaCuenta(tipoFinDeSemana(schedule, assigned.type), key)
+        ) {
+          continue;
+        }
+
         const lang =
           languages
             .find((l) => l.type === assigned.type)
@@ -1295,7 +1332,11 @@ export const schedulesUpdateHistory = (
       }
     }
 
-    if (assigned && assigned.value !== '') {
+    const cuenta =
+      !assigned ||
+      parteFinDeSemanaCuenta(tipoFinDeSemana(schedule, assigned.type), item);
+
+    if (assigned && assigned.value !== '' && cuenta) {
       const sources = store.get(sourcesState);
       const languages = store.get(sourceLanguagesState);
       const talks = store.get(publicTalksState);
@@ -3265,9 +3306,11 @@ export const schedulesWeekendData = (
     !WEEK_TYPE_LANGUAGE_GROUPS.includes(week_type)
   ) {
     const weekTypes = store.get(weekTypeLocaleState);
-    const name = weekTypes.find(
-      (record) => record.id === week_type
-    ).week_type_name;
+    // Un tipo de semana nuevo (la reunión especial) puede no estar todavía en
+    // la tabla de este dispositivo hasta la próxima sincronización: sin el `?.`
+    // la exportación entera reventaba.
+    const name =
+      weekTypes.find((record) => record.id === week_type)?.week_type_name ?? '';
 
     result.week_type_name = name;
   }
@@ -3277,6 +3320,39 @@ export const schedulesWeekendData = (
       schedule,
       dataView,
       assignment: 'WM_Chairman',
+    });
+  }
+
+  // Reunión especial: cómo se anuncia, a qué hora empieza si no es la de
+  // siempre, y las dos oraciones. Sin discurso ni La Atalaya.
+  if (week_type === Week.SPECIAL_MEETING) {
+    result.special_meeting = true;
+    result.special_meeting_title = tituloReunionEspecial(schedule, dataView);
+    result.opening_prayer_auto = !!openingPrayerAuto;
+
+    const horaDeSiempre =
+      store
+        .get(settingsState)
+        .cong_settings.weekend_meeting.find(
+          (record) => record.type === dataView
+        )?.time.value ?? '';
+
+    const hora = horaFinDeSemana(schedule, dataView, horaDeSiempre);
+
+    if (hora !== horaDeSiempre) result.start_time = hora;
+
+    if (!openingPrayerAuto) {
+      result.opening_prayer_name = schedulesWeekGetAssigned({
+        schedule,
+        dataView,
+        assignment: 'WM_OpeningPrayer',
+      });
+    }
+
+    result.concluding_prayer_name = schedulesWeekGetAssigned({
+      schedule,
+      dataView,
+      assignment: 'WM_ClosingPrayer',
     });
   }
 
@@ -3401,7 +3477,7 @@ export const schedulesWeekendData = (
     }
   }
 
-  if (week_type !== Week.CO_VISIT) {
+  if (week_type !== Week.CO_VISIT && week_type !== Week.SPECIAL_MEETING) {
     result.wtstudy_reader_name = schedulesWeekGetAssigned({
       schedule,
       dataView,

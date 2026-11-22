@@ -355,7 +355,32 @@ export type SchedWeekType = {
     outgoing_talks_published?: PublishedCongregation[];
     /** Ver `PublicTalkReplacementCongregation`. Ausente = discurso público. */
     public_talk_replacement?: PublicTalkReplacementCongregation[];
+    /**
+     * Título de la reunión especial (`Week.SPECIAL_MEETING`), tal como se
+     * anuncia: «Visita del hermano … representante de la central mundial».
+     * Ausente o vacío en cualquier otra semana.
+     */
+    special_meeting?: SpecialMeetingTitleCongregation[];
+    /**
+     * Hora de empezar de ESA semana, «HH:mm». Solo cuenta en una reunión
+     * especial: cualquier otra semana empieza a la hora de Ajustes. Ver
+     * `horaFinDeSemana`.
+     */
+    start_time?: StartTimeCongregation[];
   };
+};
+
+export type SpecialMeetingTitleCongregation = {
+  type: string;
+  value: string;
+  updatedAt: string;
+};
+
+export type StartTimeCongregation = {
+  type: string;
+  /** «HH:mm», o '' para la hora de siempre. */
+  value: string;
+  updatedAt: string;
 };
 
 /** Línea de detalle secundaria de "Mis asignaciones" (hora, lugar,
@@ -538,6 +563,8 @@ export type WeekendMeetingTimingsType = {
   middle_song: string;
   w_study: string;
   service_talk?: string;
+  /** El programa retransmitido de una reunión especial. */
+  special_meeting?: string;
   pgm_end: string;
 };
 
@@ -569,6 +596,13 @@ export type WeekendMeetingDataType = {
   co_name?: string;
   concluding_prayer_name?: string;
   service_talk_title?: string;
+  /** Reunión especial: su título. Ver `Week.SPECIAL_MEETING`. */
+  special_meeting?: boolean;
+  special_meeting_title?: string;
+  /** ¿Hace el presidente la oración de apertura? (Ajustes). */
+  opening_prayer_auto?: boolean;
+  /** Hora de empezar de esa semana si no es la de siempre. */
+  start_time?: string;
   full: boolean;
   talk: boolean;
   wt_study: boolean;

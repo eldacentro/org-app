@@ -210,6 +210,14 @@ export const TABLE_ENCRYPTION_MAP = {
     wt_study: 'shared',
     outgoing_talks: 'shared',
     aux_fsg: 'shared',
+    // La reunión especial: su título (con el nombre del hermano que viene) y
+    // su hora. Campos NUEVOS: nacen cifrados y no les toca la espera de
+    // PENDIENTES_DE_CIFRAR — ningún dispositivo los ha leído nunca en claro.
+    // Uno sin actualizar recibe una cadena en un campo que no conoce y ni la
+    // mira; si guarda esa semana, la cadena vuelve a subir tal cual y los
+    // demás la siguen sabiendo descifrar. Ver `Week.SPECIAL_MEETING`.
+    special_meeting: 'shared',
+    start_time: 'shared',
   },
   sources: {
     event_name: 'shared',

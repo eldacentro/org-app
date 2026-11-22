@@ -44,6 +44,7 @@ import SongSelector from './song_selector';
 import SongSource from '../song_source';
 import TalkTitleSolo from './talk_title_solo';
 import PublicTalkReplacement from './public_talk_replacement';
+import ReunionEspecial from './reunion_especial';
 import useReplacementSchedule from './public_talk_replacement/useSchedule';
 import Typography from '@components/typography';
 import WeekendMeeting from '../weekly_schedules/weekend_meeting';
@@ -92,6 +93,8 @@ const WeekendEditor = () => {
     speaker1Name,
     weekendMeetingTime,
   } = useWeekendEditor();
+
+  const reunionEspecial = weekType === Week.SPECIAL_MEETING;
 
   /**
    * Lo que sustituye al discurso público en la semana de la visita. Vive en el
@@ -195,7 +198,9 @@ const WeekendEditor = () => {
                   sx={{ flexDirection: laptopUp ? 'row' : 'column' }}
                 >
                   <PrimaryFieldContainer>
-                    {autoAssignOpeningPrayer && (
+                    {/* La reunión especial trae sus propias canciones dentro
+                        del programa retransmitido. */}
+                    {autoAssignOpeningPrayer && !reunionEspecial && (
                       <SongSource
                         label={t('tr_openingSong')}
                         meeting="weekend"
@@ -212,7 +217,14 @@ const WeekendEditor = () => {
                     <PersonSelector
                       readOnly={!isWeekendEditor}
                       week={selectedWeek}
-                      label={t('tr_chairman')}
+                      label={
+                        reunionEspecial && autoAssignOpeningPrayer
+                          ? t(
+                              'tr_specialMeetingChairmanPrayer',
+                              'Presidencia y oración'
+                            )
+                          : t('tr_chairman')
+                      }
                       type={AssignmentCode.WM_Chairman}
                       assignment="WM_Chairman"
                     />
@@ -249,6 +261,61 @@ const WeekendEditor = () => {
                     </SecondaryFieldContainer>
                   </DoubleFieldContainer>
                 )}
+
+              {/* REUNIÓN ESPECIAL: presidente (arriba), oración de apertura si
+                  no la hace él, cómo se anuncia y a qué hora, y oración final.
+                  Nada de discurso ni de La Atalaya: van en el programa. */}
+              {showPartsForGroup && reunionEspecial && (
+                <>
+                  {!autoAssignOpeningPrayer && (
+                    <DoubleFieldContainer
+                      sx={{ flexDirection: laptopUp ? 'row' : 'column' }}
+                    >
+                      <PrimaryFieldContainer />
+                      <SecondaryFieldContainer
+                        sx={{ maxWidth: laptopUp ? '360px' : '100%' }}
+                      >
+                        <PersonSelector
+                          readOnly={!isWeekendEditor}
+                          week={selectedWeek}
+                          label={t('tr_prayer')}
+                          type={AssignmentCode.WM_Prayer}
+                          assignment="WM_OpeningPrayer"
+                        />
+                      </SecondaryFieldContainer>
+                    </DoubleFieldContainer>
+                  )}
+
+                  <Divider color="var(--line)" />
+
+                  <ReunionEspecial
+                    week={selectedWeek}
+                    readOnly={!isWeekendEditor}
+                  />
+
+                  <Divider color="var(--line)" />
+
+                  <DoubleFieldContainer
+                    sx={{ flexDirection: laptopUp ? 'row' : 'column' }}
+                  >
+                    <PrimaryFieldContainer />
+                    <SecondaryFieldContainer
+                      sx={{ maxWidth: laptopUp ? '360px' : '100%' }}
+                    >
+                      <PersonSelector
+                        readOnly={!isWeekendEditor}
+                        week={selectedWeek}
+                        label={t(
+                          'tr_specialMeetingClosingPrayer',
+                          'Oración final'
+                        )}
+                        type={AssignmentCode.WM_Prayer}
+                        assignment="WM_ClosingPrayer"
+                      />
+                    </SecondaryFieldContainer>
+                  </DoubleFieldContainer>
+                </>
+              )}
 
               {showPartsForGroup && WEEKEND_WITH_TALKS.includes(weekType) && (
                 <MeetingSection

@@ -2,6 +2,7 @@ import { PublishedCongregation, SchedWeekType } from '@definition/schedules';
 import { Week } from '@definition/week_type';
 import { monthNeedsPublishing, monthOfDate } from './month_publish';
 import { outgoingTalkDate } from './meeting_month';
+import { esReunionEspecial } from './reunion_especial';
 
 /**
  * Borrador / publicado en los programas de reunión.
@@ -478,6 +479,19 @@ const NOT_A_PERSON_KEYS = [
   'canceled',
   'public_talk_type',
   'aux_fsg',
+  // La reunión especial: su título y su hora, no personas.
+  'special_meeting',
+  'start_time',
+];
+
+/**
+ * Las únicas partes del fin de semana que existen en una reunión especial. Ver
+ * `Week.SPECIAL_MEETING`.
+ */
+const PARTES_REUNION_ESPECIAL_CAMPOS = [
+  'chairman',
+  'opening_prayer',
+  'closing_prayer',
 ];
 
 /**
@@ -1033,6 +1047,8 @@ const PART_LABEL: Record<string, string> = {
   speaker: 'Discurso público',
   wt_study: 'Estudio de La Atalaya',
   outgoing_talks: 'Discurso saliente',
+  special_meeting: 'Reunión especial',
+  start_time: 'Hora de la reunión',
 };
 
 /**
@@ -1099,8 +1115,16 @@ const collectAssigneesOfWeeks = (
       ? subtree.map((salida) => ['outgoing_talks', salida] as [string, unknown])
       : Object.entries(subtree);
 
+    // En una reunión especial, un orador o un lector que quedara guardado de
+    // antes no es nadie a quien avisar.
+    const especial = key === 'weekend' && esReunionEspecial(week, dataView);
+
     for (const [campo, nodo] of partes) {
       if (PUBLISH_KEYS.includes(campo) || NOT_A_PERSON_KEYS.includes(campo)) {
+        continue;
+      }
+
+      if (especial && !PARTES_REUNION_ESPECIAL_CAMPOS.includes(campo)) {
         continue;
       }
 
