@@ -39,11 +39,38 @@ export const PARTES_REUNION_ESPECIAL: readonly string[] = [
 
 type Semana = Pick<SchedWeekType, 'weekend_meeting'> | undefined | null;
 
+/**
+ * La lista guardada, o una vacía si lo guardado no es una lista.
+ *
+ * NUNCA se da por hecho que lo sea. El 22-nov-2026 varios móviles recibieron la
+ * reunión especial estando aún en la versión anterior: esa versión no conocía
+ * estos campos, no los sabía descifrar y los guardó tal cual, como el texto
+ * cifrado que viaja por la red. Ya actualizados, la app se encontraba un texto
+ * donde esperaba una lista y `.find` la tiraba entera al abrir esa semana
+ * («start_time.find is not a function»). Lo que no se entiende se trata como si
+ * no estuviera —la hora de siempre, sin título— hasta que la sincronización lo
+ * descifra (`repararCifradoSueltoFinDeSemana`, en el worker).
+ */
+export const listaFinDeSemana = <T>(valor: T[] | undefined | null): T[] =>
+  Array.isArray(valor) ? valor : [];
+
+/** El registro de esa vista en una lista `{ type, value, updatedAt }`. */
+const registroDeVista = <T extends { type: string }>(
+  lista: T[] | undefined | null,
+  dataView: string
+): T | undefined =>
+  listaFinDeSemana(lista).find(
+    (record) =>
+      record !== null && typeof record === 'object' && record.type === dataView
+  );
+
+/** El texto del registro, o '' si lo que hay no es texto. */
+const textoDe = (valor: unknown) => (typeof valor === 'string' ? valor : '');
+
 /** El tipo de la reunión de fin de semana de esa semana, para esa vista. */
 export const tipoFinDeSemana = (schedule: Semana, dataView: string): Week =>
-  schedule?.weekend_meeting?.week_type?.find(
-    (record) => record.type === dataView
-  )?.value ?? Week.NORMAL;
+  registroDeVista(schedule?.weekend_meeting?.week_type, dataView)?.value ??
+  Week.NORMAL;
 
 export const esReunionEspecial = (schedule: Semana, dataView: string) =>
   tipoFinDeSemana(schedule, dataView) === Week.SPECIAL_MEETING;
@@ -73,6 +100,15 @@ export const esHoraValida = (valor: string | undefined | null) =>
   HORA.test(valor ?? '');
 
 /**
+ * La hora guardada en esa semana para esa vista, tal cual ('' si no hay).
+ *
+ * Es lo que tiene puesto el editor, sea o no reunión especial. Para saber a qué
+ * hora empieza de verdad, `horaFinDeSemana`.
+ */
+export const horaPropiaFinDeSemana = (schedule: Semana, dataView: string) =>
+  textoDe(registroDeVista(schedule?.weekend_meeting?.start_time, dataView)?.value);
+
+/**
  * La hora de empezar de la reunión de fin de semana de esa semana.
  *
  * La suya solo si es una reunión especial y la tiene puesta; en cualquier otro
@@ -87,18 +123,13 @@ export const horaFinDeSemana = (
 ) => {
   if (!esReunionEspecial(schedule, dataView)) return horaDeSiempre;
 
-  const propia =
-    schedule?.weekend_meeting?.start_time?.find(
-      (record) => record.type === dataView
-    )?.value ?? '';
+  const propia = horaPropiaFinDeSemana(schedule, dataView);
 
   return esHoraValida(propia) ? propia : horaDeSiempre;
 };
 
 /** El título de la reunión especial tal como se anuncia ('' si no tiene). */
 export const tituloReunionEspecial = (schedule: Semana, dataView: string) =>
-  (
-    schedule?.weekend_meeting?.special_meeting?.find(
-      (record) => record.type === dataView
-    )?.value ?? ''
+  textoDe(
+    registroDeVista(schedule?.weekend_meeting?.special_meeting, dataView)?.value
   ).trim();

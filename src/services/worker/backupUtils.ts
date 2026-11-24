@@ -30,6 +30,7 @@ import { DeptWeekType } from '@definition/departments_schedule';
 import { ServiceOutingWeekType } from '@definition/service_outings';
 import { mergeCircuitVisits } from './circuitVisitMerge';
 import { mergeOutgoingTalks } from './outgoingTalksMerge';
+import { repararCifradoSueltoFinDeSemana } from './cifradoSuelto';
 import { ExhibitorWeekType } from '@definition/exhibitors';
 import { CircuitVisitType } from '@definition/circuit_visit';
 import { ResponsabilidadesType } from '@definition/responsabilidades';
@@ -1667,6 +1668,48 @@ const dbRestoreExhibitors = async (
   }
 };
 
+/**
+ * Descifra lo que este móvil guardó cifrado en los programas cuando aún no
+ * conocía esos campos. Ver `repararCifradoSueltoFinDeSemana`.
+ *
+ * Corre en CADA ciclo y no solo con programas nuevos del servidor: lo que hay
+ * que arreglar ya está en la base, y el servidor no vuelve a mandar una semana
+ * que para él este móvil ya tiene. No escribe nada si no hay nada que arreglar
+ * (ver la regla de `isSameRecord` en CLAUDE.md), y no marca nada para subir: no
+ * es una edición.
+ *
+ * NUNCA lanza. Lo peor que puede pasar es que se quede como estaba, y eso la
+ * app ya lo sabe leer; un fallo aquí no puede costarle a nadie la bajada del
+ * resto, ni el aviso de «datos listos» (`lastRestoreFailedCategories`).
+ */
+const dbRepararCifradoSueltoSched = async (accessCode: string) => {
+  try {
+    const semanas = await appDb.sched.toArray();
+
+    const reparadas: SchedWeekType[] = [];
+
+    for (const semana of semanas) {
+      const reparada = repararCifradoSueltoFinDeSemana(semana, accessCode);
+
+      if (reparada) reparadas.push(reparada);
+    }
+
+    if (reparadas.length > 0) {
+      await appDb.sched.bulkPut(reparadas);
+
+      console.info(
+        '[backup] descifrado lo que quedó cifrado en los programas:',
+        reparadas.map((semana) => semana.weekOf).join(', ')
+      );
+    }
+  } catch (error) {
+    console.error(
+      '[backup] no se pudo descifrar lo que quedó cifrado en los programas:',
+      error
+    );
+  }
+};
+
 const dbRestoreSchedules = async (
   backupData: BackupDataType,
   accessCode: string,
@@ -1682,7 +1725,12 @@ const dbRestoreSchedules = async (
         accessCode,
       });
 
-      return data;
+      // Lo que llega con una capa de más (lo subió un móvil que lo tenía
+      // guardado cifrado) se descifra ANTES de fusionar. Si no, la fusión ve
+      // un texto, lo copia sin mirar fechas encima de la lista de aquí y se
+      // lleva por delante una edición más nueva — la reparación de después
+      // ya solo puede devolver la versión vieja. Ver `cifradoSuelto.ts`.
+      return repararCifradoSueltoFinDeSemana(data, accessCode) ?? data;
     });
 
     const localData = await appDb.sched.toArray();
@@ -2739,6 +2787,12 @@ const dbRestoreFromBackup = async (
           await appDb.sources.bulkPut(data);
         }
       });
+
+      // Lo último que toca los programas, para que cubra todo lo que entró en
+      // este ciclo (también la copia publicada de `public_schedules`, que
+      // vacía la tabla y la vuelve a llenar). Fuera de `safe` a propósito: no
+      // es una categoría del servidor y nunca lanza. Ver su comentario.
+      await dbRepararCifradoSueltoSched(accessCode);
 
       // Si alguna categoría falló, no avanzamos SU versión local — así el
       // próximo sync la vuelve a pedir y a intentar, en vez de marcarla como

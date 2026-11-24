@@ -213,9 +213,15 @@ export const TABLE_ENCRYPTION_MAP = {
     // La reunión especial: su título (con el nombre del hermano que viene) y
     // su hora. Campos NUEVOS: nacen cifrados y no les toca la espera de
     // PENDIENTES_DE_CIFRAR — ningún dispositivo los ha leído nunca en claro.
-    // Uno sin actualizar recibe una cadena en un campo que no conoce y ni la
-    // mira; si guarda esa semana, la cadena vuelve a subir tal cual y los
-    // demás la siguen sabiendo descifrar. Ver `Week.SPECIAL_MEETING`.
+    //
+    // OJO, que costó aprenderlo (22-nov-2026): un móvil sin actualizar no los
+    // descifra y los GUARDA cifrados, tal cual. Al actualizarse, la versión
+    // nueva se los encuentra así en su base —y el servidor no se los vuelve a
+    // mandar—, así que leerlos como lista tiraba la app. Por eso quien los lee
+    // no da por hecho que sean una lista (`listaFinDeSemana`) y el sync
+    // descifra lo que quedó así (`worker/cifradoSuelto.ts`). Cualquier campo
+    // nuevo de `sched` que nazca cifrado tiene que entrar en esos dos sitios.
+    // Ver `Week.SPECIAL_MEETING`.
     special_meeting: 'shared',
     start_time: 'shared',
   },

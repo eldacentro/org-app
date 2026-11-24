@@ -10,6 +10,8 @@ import {
 import { dbSchedUpdate } from '@services/dexie/schedules';
 import {
   horaFinDeSemana,
+  horaPropiaFinDeSemana,
+  listaFinDeSemana,
   tituloReunionEspecial,
 } from '@services/app/reunion_especial';
 import { formatDate, generateDateFromTime } from '@utils/date';
@@ -38,10 +40,7 @@ const useReunionEspecial = (week: string) => {
   const horaGuardada = horaFinDeSemana(schedule, dataView, horaDeSiempre);
 
   const horaPropia = useMemo(
-    () =>
-      schedule?.weekend_meeting?.start_time?.find(
-        (record) => record.type === dataView
-      )?.value ?? '',
+    () => horaPropiaFinDeSemana(schedule, dataView),
     [schedule, dataView]
   );
 
@@ -77,11 +76,13 @@ const useReunionEspecial = (week: string) => {
 
       const limpio = valor.trim();
 
+      // Si lo guardado no se entiende (ver `listaFinDeSemana`), se empieza de
+      // cero: lo que se escribe aquí es lo que vale desde ahora.
       const lista = structuredClone(
-        actual.weekend_meeting.special_meeting ?? []
+        listaFinDeSemana(actual.weekend_meeting?.special_meeting)
       );
 
-      const registro = lista.find((record) => record.type === dataView);
+      const registro = lista.find((record) => record?.type === dataView);
 
       if (registro) {
         if (registro.value === limpio) return;
@@ -135,9 +136,11 @@ const useReunionEspecial = (week: string) => {
 
       if (!actual) return;
 
-      const lista = structuredClone(actual.weekend_meeting.start_time ?? []);
+      const lista = structuredClone(
+        listaFinDeSemana(actual.weekend_meeting?.start_time)
+      );
 
-      const registro = lista.find((record) => record.type === dataView);
+      const registro = lista.find((record) => record?.type === dataView);
 
       if (registro) {
         if (registro.value === hora) return;

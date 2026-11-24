@@ -4,6 +4,8 @@ import { SchedWeekType } from '@definition/schedules';
 import {
   esHoraValida,
   horaFinDeSemana,
+  horaPropiaFinDeSemana,
+  listaFinDeSemana,
   parteFinDeSemanaCuenta,
   tipoFinDeSemana,
   tituloReunionEspecial,
@@ -128,5 +130,63 @@ describe('el título de la reunión especial', () => {
     expect(tituloReunionEspecial(semana(Week.SPECIAL_MEETING), 'main')).toBe(
       ''
     );
+  });
+});
+
+describe('lo guardado que no se entiende', () => {
+  // El 22-nov-2026: móviles que recibieron la semana con la versión anterior
+  // guardaron el título y la hora tal como viajan, cifrados. Ya actualizados,
+  // `.find` sobre ese texto tiraba la app entera al abrir la semana.
+  const CIFRADO = 'U2FsdGVkX1+abcdefghijklmnopqrstuvwxyz0123456789==';
+
+  const rara = (valor: unknown) =>
+    semana(Week.SPECIAL_MEETING, {
+      special_meeting: valor,
+      start_time: valor,
+    } as unknown as Partial<SchedWeekType['weekend_meeting']>);
+
+  it('no rompe nada: la hora de siempre y sin título', () => {
+    for (const valor of [
+      CIFRADO,
+      '',
+      42,
+      true,
+      { type: 'main', value: '18:00', updatedAt: '' },
+      [null, 7, 'texto'],
+      [{ type: 'main', value: 1800, updatedAt: '' }],
+    ]) {
+      expect(horaFinDeSemana(rara(valor), 'main', '18:30')).toBe('18:30');
+      expect(horaPropiaFinDeSemana(rara(valor), 'main')).toBe('');
+      expect(tituloReunionEspecial(rara(valor), 'main')).toBe('');
+    }
+  });
+
+  it('un tipo de semana ilegible es una semana normal', () => {
+    const semanaRara = {
+      weekend_meeting: { week_type: CIFRADO },
+    } as unknown as SchedWeekType;
+
+    expect(tipoFinDeSemana(semanaRara, 'main')).toBe(Week.NORMAL);
+    expect(horaFinDeSemana(semanaRara, 'main', '18:30')).toBe('18:30');
+  });
+
+  it('para editar, una lista vacía en vez del texto', () => {
+    expect(listaFinDeSemana(CIFRADO as unknown as string[])).toEqual([]);
+    expect(listaFinDeSemana(undefined)).toEqual([]);
+    expect(listaFinDeSemana(null)).toEqual([]);
+
+    const lista = [{ type: 'main', value: '18:00', updatedAt: '' }];
+    expect(listaFinDeSemana(lista)).toBe(lista);
+  });
+
+  it('lo que sí se entiende sigue mandando', () => {
+    const buena = semana(Week.SPECIAL_MEETING, {
+      special_meeting: [{ type: 'main', value: ' Visita ', updatedAt: '' }],
+      start_time: [{ type: 'main', value: '18:00', updatedAt: '' }],
+    });
+
+    expect(horaFinDeSemana(buena, 'main', '18:30')).toBe('18:00');
+    expect(horaPropiaFinDeSemana(buena, 'main')).toBe('18:00');
+    expect(tituloReunionEspecial(buena, 'main')).toBe('Visita');
   });
 });
