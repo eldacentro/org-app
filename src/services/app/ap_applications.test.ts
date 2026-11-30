@@ -3,6 +3,8 @@ import {
   horasDeLaSolicitud,
   mesesDe15Horas,
   mesesDeLaSolicitud,
+  mesesDelFormulario,
+  nombreDelMes,
   otraAprobadaCubre,
   puedeElegir15Horas,
   solicitudesRepetidas,
@@ -340,5 +342,64 @@ describe('mover una solicitud de persona: ¿se le puede retirar la inscripción?
     expect(
       otraAprobadaCubre(undefined as never, 'padre', 'a1', ['2026/10'])
     ).toBe(false);
+  });
+});
+
+describe('los meses en el formulario de la solicitud', () => {
+  // El 30-nov-2026 el secretario no podía abrir ninguna solicitud de octubre:
+  // el formulario buscaba cada mes en la lista de los que se pueden elegir,
+  // que empieza en el mes actual, y octubre ya no estaba.
+
+  it('cada mes se nombra por sí mismo, haya pasado o no', () => {
+    expect(nombreDelMes('2026/10', MESES)).toBe('Octubre');
+    expect(nombreDelMes('2026/12', MESES)).toBe('Diciembre');
+    expect(nombreDelMes('2027/01', MESES)).toBe('Enero');
+  });
+
+  it('lo que no es un mes se enseña tal cual y no rompe', () => {
+    expect(nombreDelMes('2026/13', MESES)).toBe('2026/13');
+    expect(nombreDelMes('octubre', MESES)).toBe('octubre');
+    expect(nombreDelMes('', MESES)).toBe('');
+    expect(nombreDelMes(undefined as never, MESES)).toBe('');
+    expect(nombreDelMes(202610 as never, MESES)).toBe('');
+    // Sin los nombres de los meses todavía cargados, tampoco.
+    expect(nombreDelMes('2026/10', undefined as never)).toBe('2026/10');
+    expect(nombreDelMes('2026/10', [])).toBe('2026/10');
+  });
+
+  it('el desplegable lleva también los meses ya pasados de la solicitud', () => {
+    // Hoy, 30-nov-2026: se puede elegir de noviembre a mayo.
+    const elegibles = [
+      '2026/11',
+      '2026/12',
+      '2027/01',
+      '2027/02',
+      '2027/03',
+      '2027/04',
+      '2027/05',
+    ];
+
+    // La de David: octubre, noviembre y diciembre.
+    expect(
+      mesesDelFormulario(elegibles, ['2026/10', '2026/11', '2026/12'])
+    ).toEqual(['2026/10', ...elegibles]);
+  });
+
+  it('sin meses pasados, la lista de siempre', () => {
+    const elegibles = ['2026/11', '2026/12'];
+
+    expect(mesesDelFormulario(elegibles, ['2026/12'])).toEqual(elegibles);
+    expect(mesesDelFormulario(elegibles, [])).toEqual(elegibles);
+    expect(mesesDelFormulario(elegibles, undefined)).toEqual(elegibles);
+    expect(mesesDelFormulario(elegibles, null)).toEqual(elegibles);
+  });
+
+  it('lo raro de la solicitud no entra en la lista', () => {
+    expect(
+      mesesDelFormulario(
+        ['2026/11'],
+        ['basura', '', '2026/13', '2026/00', '2026/1', null as never]
+      )
+    ).toEqual(['2026/11']);
   });
 });

@@ -110,6 +110,46 @@ export const mesesDeLaSolicitud = (
   return `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
 };
 
+const MES = /^\d{4}\/(0[1-9]|1[0-2])$/;
+
+/**
+ * El nombre de un mes 'YYYY/MM' tal como sale en el formulario: «Octubre».
+ *
+ * Sale del PROPIO mes, no de la lista de meses que se pueden elegir. Esa lista
+ * empieza en el mes actual, y el formulario buscaba ahí cada mes de la
+ * solicitud: desde el 1 de noviembre de 2026 no se podía abrir ninguna
+ * solicitud con octubre —el mes ya no estaba en la lista y la app se caía
+ * entera con «Cannot read properties of undefined (reading 'label')». Lo que
+ * no sea un mes se enseña tal cual: aquí no se rompe nada.
+ */
+export const nombreDelMes = (mes: string, monthNames: string[]): string => {
+  const texto = typeof mes === 'string' ? mes : '';
+  const numero = MES.exec(texto)?.[1];
+  const nombre = numero ? monthNames?.[Number(numero) - 1] : undefined;
+
+  if (typeof nombre !== 'string' || nombre.length === 0) return texto;
+
+  return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)}`;
+};
+
+/**
+ * Los meses que ofrece el formulario: los que se pueden pedir (`elegibles`, del
+ * mes actual en adelante) y, además, los que ya trae la solicitud aunque hayan
+ * pasado. Sin estos, el comité abría una solicitud de un mes anterior y el
+ * desplegable no tenía entre sus opciones los meses que el hermano pidió.
+ * Ordenados y sin repetir.
+ */
+export const mesesDelFormulario = (
+  elegibles: string[],
+  deLaSolicitud: string[] | undefined | null
+): string[] => {
+  const pedidos = (Array.isArray(deLaSolicitud) ? deLaSolicitud : []).filter(
+    (mes) => typeof mes === 'string' && MES.test(mes)
+  );
+
+  return [...new Set([...elegibles, ...pedidos])].toSorted();
+};
+
 /**
  * Las horas que pide una solicitud: 30, o 15 en los meses en que se puede.
  *

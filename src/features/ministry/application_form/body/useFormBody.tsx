@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { capitalizarPrimera } from '@utils/common';
 import { useLocation } from 'react-router';
 import { useAtomValue } from 'jotai';
 import { useAppTranslation, useCurrentUser } from '@hooks/index';
@@ -21,6 +20,8 @@ import { AP_HORAS, APHours } from '@definition/ministry';
 import {
   horasDeLaSolicitud,
   mesesDe15Horas,
+  mesesDelFormulario,
+  nombreDelMes,
   puedeElegir15Horas,
 } from '@services/app/ap_applications';
 import { ApplicationFormProps } from '../index.types';
@@ -106,16 +107,14 @@ const useFormBody = ({
     const thisMonth = currentMonthServiceYear();
     const lastMonth = formatDate(addMonths(`${thisMonth}/01`, 6), 'yyyy/MM');
 
-    const options = createArrayFromMonths(thisMonth, lastMonth);
+    const elegibles = createArrayFromMonths(thisMonth, lastMonth);
 
-    const data = options.map((record) => {
-      const month = +record.split('/')[1] - 1;
-
-      return { label: capitalizarPrimera(months[month]), value: record };
-    });
-
-    return data;
-  }, [months]);
+    // Más los meses que ya trae la solicitud aunque hayan pasado: el comité
+    // tiene que verlos marcados al abrir una de un mes anterior.
+    return mesesDelFormulario(elegibles, application?.months).map(
+      (record) => ({ label: nombreDelMes(record, months), value: record })
+    );
+  }, [months, application?.months]);
 
   const handleSetDate = (value: Date) => {
     const form = structuredClone(application);
@@ -145,17 +144,13 @@ const useFormBody = ({
     onChange(ajustarHoras(form));
   };
 
-  const handleFormatMonths = (values: string[]) => {
-    const months = values
+  // Cada mes se nombra por sí mismo, no buscándolo en `monthOptions`: ver
+  // `nombreDelMes` (así se caía la app al abrir una solicitud de octubre).
+  const handleFormatMonths = (values: string[]) =>
+    (Array.isArray(values) ? values : [])
       .toSorted()
-      .map((value) => {
-        const month = monthOptions.find((record) => record.value === value);
-        return month.label;
-      })
+      .map((value) => nombreDelMes(value, months))
       .join(', ');
-
-    return months;
-  };
 
   // Las horas del mes: 30, o 15 en los meses en que la sucursal lo permite.
   // Una solicitud de antes de que existiera el campo son 30 (ver
