@@ -2968,8 +2968,9 @@ body {
    clases de emotion del botón sin `!important`, igual que en el escalón.
    ══════════════════════════════════════════════════════════════════════════ */
 
-@media (any-pointer: coarse) and (orientation: portrait) and (max-width: 599px) and (min-height: 600px) and (min-aspect-ratio: 5/8),
-  (any-pointer: coarse) and (orientation: landscape) and (min-width: 800px) and (min-height: 560px) and (max-height: 700px) {
+/* APAGADO el 2026-12-10 (`not all`): ver CARRIL_LATERAL_QUERY en
+   src/constants/pantalla.ts, que dice por qué y cuál era la condición. */
+@media not all {
   /* Alguna página envuelve sus botones en una caja propia en fila (el
      Catálogo de oradores, que lleva dentro el campo oculto de importar). El
      carril apila a sus hijos directos, así que esa caja salía en horizontal

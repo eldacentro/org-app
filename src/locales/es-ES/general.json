@@ -154,7 +154,7 @@
   "tr_appUserProfileNotRegisteredDesc": "Esta persona aún no usa la app. Puedes crear una cuenta de Elda Centro para esta persona en la página de \"Cuentas de usuario\".",
   "tr_appUserProfileRegisteredDesc": "Esta persona ya está usando Elda Centro. Última vez en línea: <span class='h4'>{{ lastTimeOnline }}</span>. Edita otros permisos y configuraciones en la página de \"Cuentas de usuario\".",
   "tr_notYet": "Todavía no",
-  "tr_manageUserProfileSettings": "Administrar configuraciones de la cuenta de usuario",
+  "tr_manageUserProfileSettings": "Administrar su cuenta de usuario",
   "tr_createUserProfile": "Crear cuenta de usuario",
   "tr_download": "Descargar",
   "tr_import": "Importar",

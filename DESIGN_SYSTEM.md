@@ -1187,22 +1187,26 @@ que hay y por cómo se maneja. Tres cortes, y lo que significa cada uno:
 | `≥ 600` (`tablet600Up`, regular) | Acciones en la barra superior; barra de una fila | Corte compacto→mediano de Material, y el iPhone Duo abierto en vertical mide 626 |
 | `any-pointer: coarse` + `≥ 600` de ancho + `≥ 600` de alto | El escalón de tablet: mismas piezas, un tamaño más (final de `global/index.css`) | Táctil grande: iPad, plegable abierto. Un teléfono apaisado se cae por la altura |
 
-Y una cuarta pregunta, que no es de ancho sino de FORMA
-(`CARRIL_LATERAL_QUERY`, en `constants/pantalla`): ¿van las acciones de la
-página en un **carril a la derecha**, con los botones solo con icono, al
-alcance del pulgar? Es lo que Apple hace con sus controles en el iPhone Duo, y
-la respuesta es sí en dos poses y no en la tercera:
+**El carril lateral está APAGADO desde el 2026-12-10** (`CARRIL_LATERAL_QUERY`
+en `constants/pantalla` vale `not all`). Llevaba las acciones de la página a
+una tira a la derecha, solo con icono, en el Duo cerrado (466×678) y en el
+abierto girado (890×626), como hace Apple con sus controles. En el aparato de
+verdad salió mal: la pantalla exterior en vertical le da al sistema una franja
+de unos 90 puntos a la derecha (la hora y la batería, en columna), que
+`env(safe-area-inset-right)` reserva, y el carril se ponía además dentro de lo
+que quedaba. El contenido se quedaba en unos 290 puntos y los botones de texto
+se salían de las tarjetas. Ahora el Duo se trata como cualquier aparato de su
+ancho:
 
 | Pose del Duo | Medida | Acciones |
 |---|---|---|
-| Cerrado, vertical (pantalla exterior) | 466×678 | **Carril**: lo que escasea es la altura |
-| Abierto, horizontal | 890×626 | **Carril**: Apple lo deja en el lado para que siga donde estaba al abrir |
-| Abierto, vertical | 626×890 | Barra de arriba: «has enough vertical space to keep standard horizontal bars» |
+| Cerrado, vertical (pantalla exterior) | 466×678 | Píldora de abajo, como un teléfono |
+| Abierto, horizontal | 890×626 | Barra de arriba, como una tablet |
+| Abierto, vertical | 626×890 | Barra de arriba |
 
-El carril manda sobre el corte de ancho: con carril, ni píldora abajo ni
-acciones en la barra superior (`navbar`, `NavBarButton`). Ningún iPhone normal
-entra (todos son más alargados) ni ningún iPad apaisado (todos son más altos
-que 700).
+El código del carril sigue ahí, apagado. Si se vuelve a encender, tiene que
+restar también `env(safe-area-inset-right)` de su sitio y probarse en un Duo
+real: el emulador no simula esa franja.
 
 Lo que se decidió NO hacer: nada según la bisagra. Safari no le dice a la web
 ni dónde está ni si el aparato está medio doblado, y fingirlo sería peor que

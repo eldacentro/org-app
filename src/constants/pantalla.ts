@@ -45,5 +45,27 @@
  * La MISMA cadena está escrita en `global/index.css`; si se toca una, se toca
  * la otra. No se puede importar desde CSS, así que se deja dicho aquí.
  */
-export const CARRIL_LATERAL_QUERY =
-  '(any-pointer: coarse) and (orientation: portrait) and (max-width: 599px) and (min-height: 600px) and (min-aspect-ratio: 5/8), (any-pointer: coarse) and (orientation: landscape) and (min-width: 800px) and (min-height: 560px) and (max-height: 700px)';
+/**
+ * APAGADO el 2026-12-10: ningún dispositivo entra (`not all`).
+ *
+ * En un Duo de verdad la pantalla exterior en vertical le da al sistema una
+ * franja de unos 90 puntos a la DERECHA (ahí van la hora y la batería, en
+ * columna), y `env(safe-area-inset-right)` la reserva. El carril se ponía
+ * además dentro de lo que quedaba: el contenido se quedaba en unos 290 puntos,
+ * más estrecho que un iPhone SE, y los botones de texto se salían de las
+ * tarjetas. El usuario lo vio en la ficha de una persona y pidió que el Duo se
+ * vea como cualquier teléfono. Con el carril apagado, cerrado lleva la píldora
+ * de abajo (como un teléfono) y abierto la barra de arriba (como una tablet).
+ *
+ * Lo de arriba queda como explicación por si se vuelve a encender; la
+ * condición original era:
+ *
+ *   (any-pointer: coarse) and (orientation: portrait) and (max-width: 599px)
+ *     and (min-height: 600px) and (min-aspect-ratio: 5/8),
+ *   (any-pointer: coarse) and (orientation: landscape) and (min-width: 800px)
+ *     and (min-height: 560px) and (max-height: 700px)
+ *
+ * Si se enciende otra vez, el carril tiene que restar también
+ * `env(safe-area-inset-right)` de su sitio, y probarse en un Duo real.
+ */
+export const CARRIL_LATERAL_QUERY = 'not all';
