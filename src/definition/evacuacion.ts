@@ -36,7 +36,10 @@ export type PlanEvacuacion = {
   updatedAt: string;
   /** Año del plan, tal y como aparece en el encabezado del documento. */
   anio: string;
-  /** Fecha del documento oficial (pie del PDF). */
+  /**
+   * Fecha del documento oficial del que salieron los textos. NO es la del pie
+   * del PDF: esa sale de `updatedAt`, el día en que se guardó por última vez.
+   */
   fechaDocumento: string;
   direccion: string;
   tiempoMaximo: number; // minutos

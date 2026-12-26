@@ -8,6 +8,7 @@ import {
   PdfNote,
   Sheet,
   color,
+  fechaPie,
   nombreEntero,
   radius,
   text,
@@ -331,7 +332,11 @@ const EvacuacionPDF = ({ plan, cong_name, plano }: Props) => {
         period={String(anio)}
         title="Plan de evacuación"
         documentName="Plan de evacuación"
-        updatedAt={plan.fechaDocumento}
+        // El día en que se guardó el plan por última vez, como el resto de
+        // documentos. Antes salía `fechaDocumento`, que está escrito a mano en
+        // el plan por defecto y no lo cambia nadie: se editaba el plan y la
+        // hoja seguía diciendo 27-3-2025.
+        updatedAt={fechaPie(plan.updatedAt) || plan.fechaDocumento}
         dense
       >
         {/* ① EL PLANO, lo que se mira desde lejos, con su leyenda debajo. */}
